@@ -1,7 +1,12 @@
 (() => {
   "use strict";
   const cfg = window.OTB_CARDS_CONFIG || {};
-  const all = (window.OTB_CARDS || []).slice();
+  // 開催回：config.js の rounds のうち、公開日時（from）を過ぎた回だけ出す。
+  // ?preview=1 を付けると公開前の回も見られる（確認用）
+  const preview = new URLSearchParams(location.search).get("preview") === "1";
+  const rounds = (cfg.rounds || []).filter((r) => preview || !r.from || Date.now() >= Date.parse(r.from));
+  let round = rounds.find((r) => location.hash === "#round" + r.key) || rounds[rounds.length - 1];
+  let all = (window[round.data] || []).slice();
   const $ = (id) => document.getElementById(id);
   const list = $("cards");
   const flow = $("flow");
@@ -12,8 +17,37 @@
   let q = "";
   let paused = false;
 
-  if (cfg.eventUrl) ["event-link", "footer-event-link"].forEach((id) => { const a = $(id); if (a) a.href = cfg.eventUrl; });
-  $("lead-count").textContent = all.length;
+  function applyRound() {
+    ["event-link", "footer-event-link"].forEach((id) => { const a = $(id); if (a) a.href = round.eventUrl; });
+    $("lead-count").textContent = all.length;
+    $("lead-term").textContent = round.term || "";
+    $("lead-term").hidden = !round.term;
+    document.querySelectorAll(".round-tab").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.key === String(round.key))));
+  }
+  function setRound(r) {
+    round = r;
+    all = (window[r.data] || []).slice();
+    order = cfg.shuffle !== false ? shuffle(all) : all.slice();
+    history.replaceState(null, "", "#round" + r.key);
+    q = "";
+    $("search").value = "";
+    flow.replaceChildren();
+    applyRound();
+    render();
+  }
+  if (rounds.length > 1) {
+    $("round-switch").hidden = false;
+    $("round-switch").append(...rounds.slice().reverse().map((r) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "round-tab";
+      b.dataset.key = r.key;
+      b.textContent = r.label;
+      b.addEventListener("click", () => { if (r !== round) setRound(r); });
+      return b;
+    }));
+  }
+  applyRound();
 
   function shuffle(a) {
     a = a.slice();
@@ -28,13 +62,19 @@
     link.setAttribute("aria-label", `${p.name}さんのプロフィールを見る（新しいタブ）`);
     const img = li.querySelector(".card-img");
     img.src = p.card;
-    img.alt = `${p.name}（@${p.id}）さんの紹介カード` + (p.pr ? `。ひとことPR：${p.pr}` : "");
+    img.alt = `${p.name}（@${p.id}）さんの紹介カード` + (p.pr ? `。ひとことPR：${p.pr}` : "") + (p.rec ? `。おすすめ音声：${p.rec}` : "");
+    if (p.recUrl) {
+      const rec = li.querySelector(".rec-link");
+      rec.hidden = false;
+      rec.href = p.recUrl;
+      rec.setAttribute("aria-label", `${p.name}さんのおすすめ音声「${p.rec}」を聴く（新しいタブ）`);
+    }
     const prof = li.querySelector(".action--profile");
     prof.href = p.profileUrl;
     prof.setAttribute("aria-label", `${p.name}さんのプロフィールを見る（新しいタブ）`);
     const save = li.querySelector(".action--save");
     save.href = p.cardPng;
-    save.download = `見つけよう次の推し_紹介カード_${p.id}.png`;
+    save.download = `見つけよう次の推し_紹介カード${round.fileTag || ""}_${p.id}.png`;
     save.setAttribute("aria-label", `${p.name}さんの紹介カード画像を保存`);
     if (clone) { // ループ用の複製は読み上げ・Tab 移動の対象外
       li.setAttribute("aria-hidden", "true");
@@ -45,7 +85,7 @@
 
   function matches(p) {
     if (!q) return true;
-    const hay = [p.name, p.id, "@" + p.id].join(" ").toLowerCase();
+    const hay = [p.name, p.id, "@" + p.id, ...(p.genres || [])].join(" ").toLowerCase();
     return q.split(/\s+/).every((w) => hay.includes(w));
   }
 

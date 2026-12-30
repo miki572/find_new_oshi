@@ -89,3 +89,14 @@ body:not(.is-flow) .flow{display:none}
 @keyframes flow{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:600px){.flow{gap:20px}.flow-track{gap:14px}.flow-track .card-item{width:84vw}.pause-button{padding:6px 11px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.flow-track{animation:none}}
+/* ---- 開催回の切り替え・おすすめ音声 ---- */
+.round-switch{display:flex;justify-content:center;gap:4px;width:max-content;margin:16px auto 0;padding:4px;border:1px solid #e9decd;border-radius:999px;background:#fffcf5}
+.round-switch[hidden],.rec-link[hidden],#lead-term[hidden]{display:none}
+.round-tab{border:0;background:transparent;min-height:40px;padding:8px 24px;border-radius:999px;font-size:14px;font-weight:700;color:#7b6552}
+.round-tab[aria-pressed=true]{background:#4a2a1c;color:#fff3c8}
+#lead-term{display:block}
+.rec-link{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin-top:10px;padding:9px 14px;border-radius:999px;background:#fdebd9;border:1px solid #f6d3b4;color:#6b3f20;font-size:14px;font-weight:700}
+.rec-link svg{width:18px;height:18px;flex:none}
+.rec-link:hover{background:#fbdfc4}
+.rec-link+.card-actions{margin-top:8px}
+@media(max-width:600px){.rec-link{font-size:13px;min-height:42px}}
